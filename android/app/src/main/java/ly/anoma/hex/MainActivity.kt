@@ -117,6 +117,7 @@ class MainActivity : ComponentActivity() {
         refresh()
         ModelStore.small.refresh(this)
         ModelStore.english.refresh(this)
+        ModelStore.largeTurbo.refresh(this)
         setContent {
             HexTheme {
                 BackHandler(page == 2) { go(1) }

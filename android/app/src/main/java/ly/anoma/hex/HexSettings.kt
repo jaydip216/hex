@@ -47,6 +47,7 @@ import ly.anoma.hex.keyboard.ClipboardHistory
 import ly.anoma.hex.keyboard.hexClip
 import ly.anoma.hex.keyboard.VoiceOnly
 import ly.anoma.hex.keyboard.KeyboardHeight
+import ly.anoma.hex.overlay.FloatingDictation
 import ly.anoma.hex.speech.*
 import ly.anoma.hex.typing.AdaptiveTouchModel
 import ly.anoma.hex.typing.AdaptiveTouchStore
@@ -154,6 +155,8 @@ internal fun HexSettings(setup: Setup, speech: SpeechPreferences, typing: Typing
     var vocabularyDraft by remember(imports) { mutableStateOf(speech.vocabularyTerms.joinToString("\n")) }
     val signature = remember(revision) { speech.signature }
     val fastEnglish = remember(revision) { speech.fastEnglish }
+    val largeTurbo = remember(revision) { speech.largeTurbo }
+    val largeTurboState = ModelStore.largeTurbo.state.collectAsState().value
     val pickModel = remember(revision) { speech.pickModel }
     // Labs › Pick the English model for this phone chose faster English dictation, and nobody turned it off since.
     val chosenForPhone = remember(revision) { pickModel && !speech.fastEnglishOffByHand && ModelChoiceStore(context).state.decided }
@@ -187,6 +190,16 @@ internal fun HexSettings(setup: Setup, speech: SpeechPreferences, typing: Typing
     val volumeInMenu = remember(revision) { typing.volumeInMenu }
     // Labs › Dictate from Quick Settings is the tile service's enabled state, not a preference.
     var quickDictation by remember { mutableStateOf(QuickDictation.enabled(context)) }
+    val floatingButton = remember(revision) { speech.floatingButton }
+    var floatingAccessibility by remember { mutableStateOf(FloatingDictation.isAccessibilityEnabled(context)) }
+    DisposableEffect(context) {
+        val am = context.getSystemService(android.view.accessibility.AccessibilityManager::class.java)
+        val listener = android.view.accessibility.AccessibilityManager.AccessibilityStateChangeListener {
+            floatingAccessibility = FloatingDictation.isAccessibilityEnabled(context)
+        }
+        am?.addAccessibilityStateChangeListener(listener)
+        onDispose { am?.removeAccessibilityStateChangeListener(listener) }
+    }
     val keyColors = remember(revision) { typing.keyColors }
     val keyColor = remember(revision) { typing.keyColor }
     val testOnHome = remember(revision) { typing.testKeyboardOnHome }
@@ -477,6 +490,29 @@ internal fun HexSettings(setup: Setup, speech: SpeechPreferences, typing: Typing
                                     }
                                 }
                                 Rule()
+                                val largeSize = ModelStore.largeTurbo.megabytes
+                                Toggle(stringResource(R.string.large_turbo), stringResource(R.string.large_turbo_detail, largeSize),
+                                    largeTurbo, noteLines = Int.MAX_VALUE) {
+                                    speech.largeTurbo = it
+                                    if (!it && largeTurboState != ModelStore.State.Ready) ModelStore.largeTurbo.delete(context)
+                                }
+                                if (largeTurbo) {
+                                    Rule()
+                                    when (largeTurboState) {
+                                        ModelStore.State.Available -> Entry(stringResource(R.string.fast_english_download, largeSize), value = "",
+                                            action = { ModelStore.largeTurbo.download(context) })
+                                        ModelStore.State.WaitingForWifi -> Entry(stringResource(R.string.fast_english_waiting_wifi, largeSize),
+                                            value = stringResource(R.string.model_use_mobile_data),
+                                            action = { ModelStore.largeTurbo.useMobileData(context) }, titleLines = 2)
+                                        is ModelStore.State.Loading -> Entry(stringResource(R.string.fast_english_loading, largeSize, largeTurboState.percent))
+                                        is ModelStore.State.Retry -> Entry(stringResource(fastEnglishProblem(largeTurboState.problem)),
+                                            value = stringResource(R.string.model_try_again), action = { ModelStore.largeTurbo.download(context) })
+                                        ModelStore.State.Ready -> Entry(stringResource(R.string.fast_english_ready, largeSize),
+                                            value = stringResource(R.string.fast_english_delete),
+                                            action = { ModelStore.largeTurbo.delete(context); speech.largeTurbo = false })
+                                    }
+                                }
+                                Rule()
                                 // Labs › Pick the English model for this phone: off, nothing is measured or kept, and turning it
                                 // off deletes its numbers. A setting or download it already made stays, as an ordinary one.
                                 // On is a new request: an earlier by-hand off of faster English dictation no longer holds it.
@@ -533,6 +569,30 @@ internal fun HexSettings(setup: Setup, speech: SpeechPreferences, typing: Typing
                                 Toggle(stringResource(R.string.quick_dictation), stringResource(R.string.quick_dictation_detail),
                                     quickDictation, noteLines = Int.MAX_VALUE) {
                                     QuickDictation.setEnabled(context, it); quickDictation = it
+                                }
+                                Rule()
+                                Toggle(stringResource(R.string.floating_button), stringResource(R.string.floating_button_detail),
+                                    floatingButton, noteLines = Int.MAX_VALUE) {
+                                    speech.floatingButton = it
+                                    if (it && !floatingAccessibility) {
+                                        context.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)
+                                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                                    }
+                                }
+                                if (floatingButton && !floatingAccessibility) {
+                                    Rule()
+                                    Entry(stringResource(R.string.floating_button_accessibility_title),
+                                        stringResource(R.string.floating_button_accessibility_detail),
+                                        noteLines = Int.MAX_VALUE,
+                                        action = {
+                                            context.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)
+                                                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                                        })
+                                }
+                                if (floatingButton && !setup.mic) {
+                                    Rule()
+                                    Label(stringResource(R.string.floating_button_mic_detail), muted = true, size = 13,
+                                        lines = Int.MAX_VALUE, mod = Modifier.padding(horizontal = 16.dp, vertical = 12.dp))
                                 }
                             }
                             Label(stringResource(R.string.labs_output), muted = true, size = 14,

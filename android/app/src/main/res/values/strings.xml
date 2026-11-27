@@ -372,4 +372,15 @@
     <string name="quick_hint">Speak, then tap Finish dictation</string>
     <string name="quick_copied">Copied. Paste it where you were typing.</string>
     <string name="quick_close">Close</string>
+    <!-- Labs › Floating Hex button: floating button over any keyboard that fills the focused field. -->
+    <string name="floating_button">Floating Hex button</string>
+    <string name="floating_button_detail">Shows a floating Hex button when a keyboard or text field is active, so you can dictate and fill text with any keyboard.</string>
+    <string name="floating_button_accessibility_title">Enable Accessibility for Hex</string>
+    <string name="floating_button_accessibility_detail">Needed to show the floating button and fill text in other apps. Tap to open Accessibility settings.</string>
+    <string name="floating_button_mic_detail">Allow microphone access in Hex to dictate from the floating button.</string>
+    <string name="floating_button_service_desc">Shows a floating Hex button when a keyboard or text field is active, and inserts your dictated text into the focused non-password field.</string>
+    <string name="floating_button_copied">Copied</string>
+    <!-- Labs › Dictation › Large multilingual model: Whisper large-v3-turbo Q5_0. -->
+    <string name="large_turbo">Large multilingual model</string>
+    <string name="large_turbo_detail">Uses Whisper large-v3-turbo (%1$d MB) for higher multilingual accuracy. Needs more memory and runs slower than small.</string>
 </resources>

@@ -216,6 +216,10 @@ internal class SpeechPreferences(private val context: Context) {
     var fastEnglish: Boolean
         get() = prefs.getBoolean("fastEnglish", false)
         set(value) { prefs.edit().putBoolean("fastEnglish", value).apply() }
+    // Labs › Large multilingual model, off by default: Whisper large-v3-turbo Q5_0 when downloaded.
+    var largeTurbo: Boolean
+        get() = prefs.getBoolean("largeTurbo", false)
+        set(value) { prefs.edit().putBoolean("largeTurbo", value).apply() }
     // Faster English dictation turned off by hand (its switch or Delete download): Labs › Pick the English model for this
     // phone never turns it on again. Kept when that lab goes off.
     var fastEnglishOffByHand: Boolean
@@ -237,6 +241,16 @@ internal class SpeechPreferences(private val context: Context) {
         get() = prefs.getString("signatureText", Signature.DEFAULT_TEXT)
             ?.takeIf { Signature.textProblem(it) == null }?.trim() ?: Signature.DEFAULT_TEXT
         set(value) { prefs.edit().putString("signatureText", value).apply() }
+    // Labs › Dictation › Floating Hex button: off by default.
+    var floatingButton: Boolean
+        get() = prefs.getBoolean("floatingButton", false)
+        set(value) { prefs.edit().putBoolean("floatingButton", value).apply() }
+    var floatingButtonRight: Boolean
+        get() = prefs.getBoolean("floatingButtonRight", true)
+        set(value) { prefs.edit().putBoolean("floatingButtonRight", value).apply() }
+    var floatingButtonYRatio: Float
+        get() = prefs.getFloat("floatingButtonYRatio", 0.55f)
+        set(value) { prefs.edit().putFloat("floatingButtonYRatio", value.coerceIn(0.05f, 0.9f)).apply() }
     fun options(nextEnglish: Boolean?): SpeechOptions {
         val translated = translation && translatable && (nextEnglish ?: true)
         // A translated dictation is English the model wrote: nothing learned applies to it, and it hints nothing.

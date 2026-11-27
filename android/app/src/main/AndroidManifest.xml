@@ -70,5 +70,17 @@
         <activity android:name=".QuickDictationActivity" android:exported="false" android:theme="@style/HexSheet"
             android:taskAffinity="" android:launchMode="singleTask" android:excludeFromRecents="true"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|uiMode|density|fontScale" />
+        <!-- Labs › Dictation › Floating Hex button: AccessibilityService that renders the floating Hex button over
+             any keyboard and inserts dictated text into the focused non-password field. -->
+        <service android:name=".overlay.FloatingDictationService"
+            android:label="@string/floating_button"
+            android:exported="true"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService" />
+            </intent-filter>
+            <meta-data android:name="android.accessibilityservice"
+                android:resource="@xml/floating_dictation_service" />
+        </service>
     </application>
 </manifest>

@@ -260,9 +260,10 @@ internal object SpeechModel {
 
     @Synchronized private fun release() { pending?.cancel(false); pending = null; unload(); freeEnglish() }
 
-    /** Returns whether the downloaded model is the one loaded. */
+    /** Returns whether a downloaded model is the one loaded. */
     private fun load(app: Context): Boolean {
-        val path = ModelStore.small.installed(app)?.absolutePath
+        val largePath = if (SpeechPreferences(app).largeTurbo) ModelStore.largeTurbo.verified(app)?.absolutePath else null
+        val path = largePath ?: ModelStore.small.installed(app)?.absolutePath
         if (handle != 0L && loaded == (path ?: "")) return path != null
         unload(); freeEnglish()
         if (path != null && open(app, path)) return true
